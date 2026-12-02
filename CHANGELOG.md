@@ -4,6 +4,25 @@ All notable changes to the kgai plugin are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions match the
 git tags (`vX.Y.Z`) and `.claude-plugin/plugin.json`.
 
+## [1.8.4] - 2026-12-01
+
+### Fixed
+- **The installer no longer writes its PATH block twice on Ubuntu 26.04.** When several
+  sessions started together, each could add the same two lines to the shell profile.
+  The lock that prevents this relied on `mkdir` letting exactly one of several racing
+  callers succeed; the `mkdir` of uutils coreutils 0.10.0, the default on Ubuntu 26.04,
+  lets more than one through. The lock is now taken by creating a file exclusively from
+  the shell itself, which depends on no external tool. A duplicate block already in a
+  profile is harmless and can be deleted by hand.
+
+### Security
+- **Bump minimatch, cross-spawn, glob and diff in the VS Code extension.** minimatch
+  11.0.10 (GHSA-cf2h-pxjq-68xw), cross-spawn 7.1.2 (GHSA-ghv9-86vm-4v8m), glob 14.0.7
+  (GHSA-3g3m-2fjr-6pw4, GHSA-qxr8-q827-836c) and diff 9.0.0 (GHSA-73rr-hh4g-fpgx) in
+  `editors/vscode/package-lock.json`, with mocha 12 and vsce 4 to allow them. All are
+  build and test tools only; none ships in the extension or in `kg`, so nothing changes
+  for users.
+
 ## [1.8.3] - 2026-11-13
 
 ### Security
