@@ -537,17 +537,31 @@ path_reachable() {
 # This script runs at EVERY SessionStart, so two Claude Code windows opened together used
 # to reach the append at the same time and each add its own block — six parallel sessions
 # produced six copies of the same two lines in the profile, and nothing ever removed them.
-# mkdir is the portable atomic test-and-set that stops that.
+# A lock stops that: a directory, claimed by creating the `pid` file inside it exclusively.
 #
 # A session killed mid-write would otherwise leave the lock behind and block the fix
 # forever, so a lock whose owning process is gone is reclaimed. The reclaim must itself be
 # race-free: a plain "rmdir the stale one, then mkdir mine" lets two sessions both rmdir
 # and both mkdir, and the second deletes the first's fresh lock — the exact duplicate-block
-# outcome the lock exists to prevent. So each session writes its own pid into the lock and,
-# after any reclaim, re-reads it: only the session whose pid is actually in the dir holds
-# it. `find -mmin +1` matches an mtime strictly older than a minute (so up to ~2 minutes in
-# practice), comfortably longer than the ≤10s a writer can hold it.
+# outcome the lock exists to prevent. So a separate break-lock serialises the reclaimers
+# (see rc_lock_acquire). `find -mmin +1` matches an mtime strictly older than a minute (so
+# up to ~2 minutes in practice), comfortably longer than the ≤10s a writer can hold it.
 RC_LOCK="$KGAI_HOME/.rc.lock"
+
+# Take the lock directory $1: 0 only for the one session that now holds it.
+#
+# `mkdir` alone used to decide this, on the assumption that exactly one of several racing
+# `mkdir`s succeeds. The syscall guarantees that and GNU coreutils passes it on; the
+# `mkdir` of uutils coreutils 0.10.0 — the default on Ubuntu 26.04 — does not: of 8 racing
+# `mkdir L`, more than one reported success in 426 of 1000 rounds. Two sessions then held
+# the lock together and each appended its block. So `mkdir` only makes the directory
+# exist, and the holder is whoever creates `pid` inside it under noclobber — the shell's
+# own open(O_CREAT|O_EXCL), which depends on no external tool. The subshell keeps
+# noclobber from leaking into the caller.
+_rc_claim() {
+  mkdir "$1" 2>/dev/null || return 1
+  ( set -C; printf '%s\n' "$$" > "$1/pid" ) 2>/dev/null
+}
 
 _rc_lock_owns() { [ "$(cat "$RC_LOCK/pid" 2>/dev/null)" = "$$" ]; }
 
@@ -568,8 +582,8 @@ _rc_lock_stale() {
   return 1
 }
 
-# `mkdir` is the sole arbiter: exactly one racing session creates the lock dir, and that
-# session records its pid inside. Acquiring is uncontended in the normal case.
+# _rc_claim is the sole arbiter: exactly one racing session creates `pid` in the lock
+# dir. Acquiring is uncontended in the normal case.
 #
 # The hard part is a lock left behind by a session that was killed while holding it — an
 # abandoned lock must be reclaimed, or the PATH line is never written on that machine
@@ -579,14 +593,14 @@ _rc_lock_stale() {
 # there now — the reproduced duplicate-block bug. So a separate break-lock serialises the
 # reclaimers: only the one session that creates `.rc.lock.break` removes the stale lock,
 # re-checking under that exclusive hold that it is still the same stale lock. Once it is
-# gone, every session converges on the single atomic `mkdir` again, where only one wins.
+# gone, every session converges on the single atomic claim again, where only one wins.
 #
 # Returns 0 holding the lock, 1 when a live session holds it (defer quietly — that session
 # does the work and reports it), 2 when the lock cannot even be CREATED (an unwritable
 # $KGAI_HOME) — a failure the caller must say out loud, because nothing else will.
 rc_lock_acquire() {
   mkdir -p "$KGAI_HOME" 2>/dev/null
-  mkdir "$RC_LOCK" 2>/dev/null && { printf '%s\n' "$$" 2>/dev/null > "$RC_LOCK/pid"; return 0; }
+  _rc_claim "$RC_LOCK" && return 0
   # The break-lock gets the same staleness reclaim as the lock it guards: a reclaimer
   # killed between its mkdir and rmdir used to leave `.rc.lock.break` behind forever, and
   # with a stale lock also present no session could ever break it again — PATH wiring
@@ -595,14 +609,14 @@ rc_lock_acquire() {
      [ -n "$(find "$RC_LOCK.break" -maxdepth 0 -mmin +1 2>/dev/null)" ]; then
     rm -rf "$RC_LOCK.break" 2>/dev/null
   fi
-  if _rc_lock_stale && mkdir "$RC_LOCK.break" 2>/dev/null; then
-    # Sole breaker. The stale lock cannot have been refreshed — it still exists, so every
-    # other session's mkdir is failing — so removing it now is safe.
+  if _rc_lock_stale && _rc_claim "$RC_LOCK.break"; then
+    # Sole breaker. The stale lock cannot have been refreshed — its `pid` still exists, so
+    # every other session's claim is failing — so removing it now is safe.
     _rc_lock_stale && rm -rf "$RC_LOCK" 2>/dev/null
-    rmdir "$RC_LOCK.break" 2>/dev/null
+    rm -rf "$RC_LOCK.break" 2>/dev/null
   fi
-  # One clean attempt at the freed name; whoever loses this atomic mkdir defers.
-  mkdir "$RC_LOCK" 2>/dev/null && { printf '%s\n' "$$" 2>/dev/null > "$RC_LOCK/pid"; return 0; }
+  # One clean attempt at the freed name; whoever loses this atomic claim defers.
+  _rc_claim "$RC_LOCK" && return 0
   [ -d "$RC_LOCK" ] && return 1
   return 2
 }

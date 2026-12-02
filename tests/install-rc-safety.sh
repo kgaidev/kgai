@@ -321,6 +321,38 @@ t_held_lock_defers() {
   assert_absent "nothing is written" "$HOME/.bashrc"
 }
 
+# `mkdir` used to be the sole arbiter of the lock, on the assumption that exactly one of
+# several racing `mkdir`s succeeds. That holds for the syscall and for GNU coreutils; it
+# does not hold for the `mkdir` of uutils coreutils 0.10.0, the default on Ubuntu 26.04,
+# where 8 racing `mkdir L` reported success more than once in 426 of 1000 rounds. Two
+# sessions then held the lock together and each appended its block. The model here is
+# the worst case of that — a `mkdir` that reports success whenever the directory exists —
+# so the test does not depend on which coreutils the machine has.
+t_nonatomic_mkdir_writes_once() {
+  load; host_os() { echo Linux; }
+  local dead round i
+  sh -c ':' & dead=$!
+  wait "$dead" 2>/dev/null
+  for round in 1 2 3 4 5 6; do
+    : > "$HOME/.bashrc"
+    rm -rf "$KGAI_HOME/.rc.lock" "$KGAI_HOME/.rc.lock.break"
+    if [ $((round % 2)) = 0 ]; then       # every other round starts from an abandoned lock
+      mkdir -p "$KGAI_HOME/.rc.lock"; printf '%s\n' "$dead" > "$KGAI_HOME/.rc.lock/pid"
+      touch -t 200001010000 "$KGAI_HOME/.rc.lock" 2>/dev/null ||
+        { skip "touch -t unavailable"; return 0; }
+    fi
+    for i in 1 2 3 4 5 6 7 8; do
+      ( . "$REPO/scripts/install.sh"
+        system_path_files() { printf '%s\n' "$HOME/etc/paths"; }
+        host_os() { echo Linux; }
+        mkdir() { local last; eval "last=\${$#}"; command mkdir "$@" 2>/dev/null || [ -d "$last" ]; }
+        ensure_path_entry >/dev/null 2>&1 ) &
+    done
+    wait 2>/dev/null
+    assert_count "round $round: a mkdir that is not atomic → one block" "$HOME/.bashrc" "$KGAI_MARK" 1
+  done
+}
+
 t_stale_lock_is_broken() {
   load; host_os() { echo Linux; }
   mkdir -p "$KGAI_HOME/.rc.lock"
@@ -474,6 +506,7 @@ run 'the profile still parses afterwards'            t_written_line_is_reparseab
 section 'one block, ever'
 run 'eight concurrent sessions write one block'      t_concurrent_sessions_write_once
 run 'stale lock + concurrency still writes one'      t_concurrent_sessions_with_stale_lock
+run 'a mkdir that is not atomic still writes one'    t_nonatomic_mkdir_writes_once
 run 'eight concurrent launcher writes are whole'     t_concurrent_launchers_write_once
 run 'a held lock defers'                             t_held_lock_defers
 run 'a stale lock is broken'                         t_stale_lock_is_broken
