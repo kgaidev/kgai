@@ -4,6 +4,14 @@ All notable changes to the kgai plugin are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions match the
 git tags (`vX.Y.Z`) and `.claude-plugin/plugin.json`.
 
+## [1.8.5] - 2026-12-11
+
+### Security
+- **Build with Go 1.26.12 (net/http security fixes).** `kg` is now built with Go
+  1.26.12, which fixes GO-2026-7049, GO-2026-7051 and GO-2026-7052 in `net/http`.
+  govulncheck reported all three as reachable from `kg` through the HTTP client on the
+  sync paths (S3 and kgai cloud).
+
 ## [1.8.4] - 2026-12-01
 
 ### Fixed
