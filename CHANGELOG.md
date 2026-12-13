@@ -4,6 +4,14 @@ All notable changes to the kgai plugin are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions match the
 git tags (`vX.Y.Z`) and `.claude-plugin/plugin.json`.
 
+## [1.8.6] - 2026-12-13
+
+### Security
+- **Bump css-what in the VS Code extension.** css-what 8.1.0 (GHSA-4x64-245j-54h4) in
+  `editors/vscode/package-lock.json`, forced by an override because no fixed 6.x
+  exists. It is a build tool only, pulled in by the publishing tools; it ships neither
+  in the extension nor in `kg`, so nothing changes for users.
+
 ## [1.8.5] - 2026-12-11
 
 ### Security
