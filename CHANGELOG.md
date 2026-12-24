@@ -4,6 +4,20 @@ All notable changes to the kgai plugin are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions match the
 git tags (`vX.Y.Z`) and `.claude-plugin/plugin.json`.
 
+## [1.8.7] - 2026-12-24
+
+### Security
+- **Drop domutils from the VS Code extension's build tools.** domutils 3.2.2
+  (GHSA-qx47-vpjg-465w) came into `editors/vscode/package-lock.json` through the Open VSX
+  publishing tool. `ovsx` 1.5.0 no longer depends on cheerio, so domutils, cheerio,
+  css-select and css-what leave the lockfile and the css-what override of 1.8.6 goes
+  with them. These are build tools only; they ship neither in the extension nor in
+  `kg`, so nothing changes for users.
+
+### Changed
+- **VS Code extension 0.2.2.** The bundled reader (`kgread`) is built with Go 1.26.12
+  instead of 1.25.13. Nothing in how the extension looks or behaves changed.
+
 ## [1.8.6] - 2026-12-13
 
 ### Security
