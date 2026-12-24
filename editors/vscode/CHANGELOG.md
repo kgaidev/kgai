@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.2
+
+### Changed
+- The bundled reader (`kgread`) is built with Go 1.26.12 instead of 1.25.13, which
+  brings the standard library's security fixes of the last months. Nothing in how the
+  extension looks or behaves changed.
+
 ## 0.2.1
 
 ### Fixed
