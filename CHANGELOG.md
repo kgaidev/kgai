@@ -4,6 +4,15 @@ All notable changes to the kgai plugin are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions match the
 git tags (`vX.Y.Z`) and `.claude-plugin/plugin.json`.
 
+## [1.8.8] - 2026-12-31
+
+### Security
+- **Bump minimatch in the VS Code extension's build tools.** minimatch 11.0.25
+  (GHSA-p9q2-3w37-w9wr, slow pattern compilation) in
+  `editors/vscode/package-lock.json`, pinned by an override; brace-expansion 5.1.6 comes
+  with it. minimatch is a build and test tool only, pulled in by the packaging and test
+  tools; it ships neither in the extension nor in `kg`, so nothing changes for users.
+
 ## [1.8.7] - 2026-12-24
 
 ### Security
