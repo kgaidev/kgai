@@ -4,6 +4,17 @@ All notable changes to the kgai plugin are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions match the
 git tags (`vX.Y.Z`) and `.claude-plugin/plugin.json`.
 
+## [Unreleased]
+
+### Removed
+- **VS Code extension discontinued.** The kgai extension for VS Code (`editors/vscode`,
+  published as `kgaidev.kgai`) is no longer developed and is withdrawn from the VS Code
+  Marketplace and Open VSX, which also takes it out of Cursor and Windsurf. Its source,
+  its build-and-publish workflow and its documentation leave the repository. The plugin
+  and `kg` are unaffected: the extension only read the store, so nothing it did has to
+  be migrated, and an installed copy keeps working until it is uninstalled. The
+  `kgread` reader and `internal/view` stay in the source tree.
+
 ## [1.8.8] - 2026-12-31
 
 ### Security

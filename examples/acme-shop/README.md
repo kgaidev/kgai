@@ -12,9 +12,7 @@ decisions instead:
 cp -r examples/acme-shop ~/acme-shop && cd ~/acme-shop && git init -q
 ```
 
-Open it in VS Code with the **kgai** extension installed and the sidebar fills with the
-project's decisions, elements, the one open conflict and the people. Or ask `kg` from a
-terminal in the folder — once, `kg rebuild` projects the log into the graph database
+Ask `kg` from a terminal in the folder — once, `kg rebuild` projects the log into the graph database
 (the log is what ships; the database is derived):
 
 ```bash

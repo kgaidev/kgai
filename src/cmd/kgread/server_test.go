@@ -286,7 +286,7 @@ func TestOnce(t *testing.T) {
 	}
 }
 
-// TestWriteFixture exports the fixture store for the extension's own tests:
+// TestWriteFixture exports the fixture store for a client's own tests:
 // KGREAD_FIXTURE_OUT=<dir> go test ./cmd/kgread -run TestWriteFixture
 func TestWriteFixture(t *testing.T) {
 	out := os.Getenv("KGREAD_FIXTURE_OUT")

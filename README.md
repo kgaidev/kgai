@@ -257,28 +257,12 @@ kgai-mod as experimental. Its source and tests are in [mods/kgai-mod](mods/kgai-
 To try a local checkout, run `claude --plugin-dir mods/kgai-mod` with the `kgai` plugin
 installed. `claude plugin test mods/kgai-mod` runs its tests.
 
-### See it in your editor
+### A demo project
 
-The **kgai extension for VS Code** (and the editors built on it — Cursor, Windsurf)
-puts the project's decisions in the sidebar: search and exact filters over the log,
-elements with their history, contested elements, people, an overview with charts, and
-the live graph on a canvas with the decisions as a layer. It
-finds the store as `kg` does and only reads it — it ships its own small reader, so
-nothing else is installed and an open editor can never collide with the engine. It
-lives in [editors/vscode](editors/vscode/) and installs from the
-[VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=kgaidev.kgai) or
-[Open VSX](https://open-vsx.org/extension/kgaidev/kgai) — search **kgai** in the Extensions view.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="editors/vscode/media/screenshots/graph.png">
-  <source media="(prefers-color-scheme: light)" srcset="editors/vscode/media/screenshots/light/graph.png">
-  <img alt="The kgai graph in VS Code: a demo shop's elements coloured by kind and sized by the decisions that shaped them" src="editors/vscode/media/screenshots/graph.png">
-</picture>
-
-The picture shows [examples/acme-shop](examples/acme-shop/), a fictional shop's checkout
-and billing as three people shaped it over seven months — 61 decisions, one still
-contested — recorded with kgai so you can see the tools on a real story. Open the folder
-(copied out as a folder of its own) in VS Code with the extension, or run `kg` in it.
+[examples/acme-shop](examples/acme-shop/) is a fictional shop's checkout and billing as
+three people shaped it over seven months — 61 decisions, one still contested — recorded
+with kgai so you can see the tools on a real story. Copy the folder out as a folder of
+its own and run `kg` in it.
 
 ## Under the hood
 

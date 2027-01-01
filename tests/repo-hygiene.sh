@@ -50,42 +50,18 @@ changelog_ver="$(sed -n 's/^## \[\([0-9][^]]*\)\].*/\1/p' "$REPO/CHANGELOG.md" |
 check "plugin.json ($plugin_ver) and CHANGELOG ($changelog_ver) agree on the version" \
   "$([ -n "$plugin_ver" ] && [ "$plugin_ver" = "$changelog_ver" ]; echo $?)"
 
-# The engine release workflow fires on `v*` tags and the extension release on `vscode-v*`
-# tags; the two filters must not overlap, or an extension release also starts an engine
-# release that fails its version check (vscode-v0.2.0 did exactly that). GitHub's filter
-# globs and bash `case` globs agree on the patterns used here.
+# The engine release workflow fires on `v*` tags. The filter must stay narrow enough that
+# a tag with a prefix (the repository still carries `vscode-v*` tags from the discontinued
+# editor extension) does not start an engine release that then fails its version check
+# (vscode-v0.2.0 did exactly that). GitHub's filter globs and bash `case` globs agree on
+# the patterns used here.
 tag_filter() { sed -n "s/^[[:space:]]*tags:[[:space:]]*\['\([^']*\)'\].*/\1/p" "$1" | head -n1; }
 engine_glob="$(tag_filter "$REPO/.github/workflows/build.yml")"
-ext_glob="$(tag_filter "$REPO/.github/workflows/vscode.yml")"
 matches() { case "$2" in $1) return 0 ;; *) return 1 ;; esac; }
 ok=0
-{ [ -n "$engine_glob" ] && [ -n "$ext_glob" ] &&
-  matches "$engine_glob" v1.5.2 && ! matches "$engine_glob" vscode-v0.2.0 &&
-  matches "$ext_glob" vscode-v0.2.0 && ! matches "$ext_glob" v1.5.2; } || ok=1
-check "release tag filters do not overlap (engine '$engine_glob', extension '$ext_glob')" "$ok"
-
-# The extension's package.json lives in editors/vscode, but vsce rewrites the README's
-# relative image and link paths against the repository root — 0.2.0 shipped a listing with
-# eight broken pictures. Every `vsce package` call must therefore name the directory.
-bad=""
-for src in "$REPO/.github/workflows/vscode.yml" "$REPO/editors/vscode/package.json"; do
-  calls="$(tr '\n' ' ' < "$src" | tr -s ' ' | sed 's/\\ / /g' | grep -o 'vsce package[^&|;"]*' || true)"
-  [ -n "$calls" ] || bad="$bad ${src##*/}:no-vsce-package-call"
-  printf '%s\n' "$calls" | while IFS= read -r call; do
-    [ -z "$call" ] && continue
-    case "$call" in
-      *"--baseImagesUrl https://github.com/kgaidev/kgai/raw/HEAD/editors/vscode/"*) ;;
-      *) echo " ${src##*/}:images" ;;
-    esac
-    case "$call" in
-      *"--baseContentUrl https://github.com/kgaidev/kgai/blob/HEAD/editors/vscode/"*) ;;
-      *) echo " ${src##*/}:content" ;;
-    esac
-  done > "$REPO/.hygiene-vsce.tmp"
-  bad="$bad$(cat "$REPO/.hygiene-vsce.tmp")"; rm -f "$REPO/.hygiene-vsce.tmp"
-done
-check "every vsce package call rewrites README paths under editors/vscode/" \
-  "$([ -z "$bad" ]; echo $?)" "missing:$bad"
+{ [ -n "$engine_glob" ] &&
+  matches "$engine_glob" v1.5.2 && ! matches "$engine_glob" vscode-v0.2.0; } || ok=1
+check "the release tag filter takes engine tags only ('$engine_glob')" "$ok"
 
 printf '\n%s passed, %s failed, %s total\n' "$PASSED" "$FAILED" "$T"
 [ "$FAILED" = 0 ] || exit 1
